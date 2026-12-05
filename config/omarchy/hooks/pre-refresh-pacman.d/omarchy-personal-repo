@@ -6,8 +6,16 @@ set -euo pipefail
 
 CONF=/etc/pacman.conf
 SNIPPET="${OMARCHY_PATH:-/usr/share/omarchy}/default/pacman/omarchy-personal.repo.snippet"
+INCLUDE_CONF=/etc/pacman.d/omarchy-personal.conf
 
 [[ -r $SNIPPET ]] || exit 0
+
+# Legacy Include-based onboarding: keep SigLevel in sync with the snippet
+# (PackageRequired DatabaseNever) so non-root pacman does not trip on a signed DB.
+if [[ -f $INCLUDE_CONF ]]; then
+  sudo sed -i -E 's/^SigLevel\s*=.*/SigLevel = PackageRequired DatabaseNever/' "$INCLUDE_CONF"
+fi
+
 grep -q '^\[omarchy-personal\]' "$CONF" && exit 0
 grep -q '^\[omarchy\]' "$CONF" || exit 0
 
