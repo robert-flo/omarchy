@@ -1,9 +1,15 @@
 echo "Silence omarchy-personal GPGME noise for non-root pacman"
 
-# Retire TEMPORAL local hook that re-adds Include=.../omarchy-personal.conf.
-rm -f "$HOME/.config/omarchy/hooks/pre-refresh-pacman.d/10-omarchy-personal"
+HOOK_DIR="$HOME/.config/omarchy/hooks/pre-refresh-pacman.d"
+PACKAGED_HOOK="${OMARCHY_PATH:-/usr/share/omarchy}/config/omarchy/hooks/pre-refresh-pacman.d/omarchy-personal-repo"
 
-# Drop Include lines + drop-in so refresh cannot leave a duplicate stanza.
+rm -f "$HOOK_DIR/10-omarchy-personal"
+
+if [[ -r $PACKAGED_HOOK ]]; then
+  mkdir -p "$HOOK_DIR"
+  install -m 0755 "$PACKAGED_HOOK" "$HOOK_DIR/omarchy-personal-repo"
+fi
+
 if grep -q 'omarchy-personal\.conf' /etc/pacman.conf 2>/dev/null; then
   tmp=$(mktemp)
   sudo grep -v 'omarchy-personal\.conf' /etc/pacman.conf >"$tmp"
@@ -12,12 +18,10 @@ if grep -q 'omarchy-personal\.conf' /etc/pacman.conf 2>/dev/null; then
 fi
 sudo rm -f /etc/pacman.d/omarchy-personal.conf
 
-# Drop cached DB signatures left from when release signed the DB.
 sudo rm -f \
   /var/lib/pacman/sync/omarchy-personal.db.sig \
   /var/lib/pacman/sync/omarchy-personal.files.sig \
   /var/lib/pacman/sync/omarchy.db.sig \
   /var/lib/pacman/sync/omarchy.files.sig
 
-# Rewrite pacman.conf from the channel template + pre-refresh hook (snippet with DatabaseNever).
 omarchy refresh pacman
