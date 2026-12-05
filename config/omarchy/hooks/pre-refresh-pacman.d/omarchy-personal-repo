@@ -1,6 +1,8 @@
 #!/bin/bash
 # Inject [omarchy-personal] before [omarchy] after the channel template is copied.
 # Keeps default/pacman/pacman-*.conf identical to upstream for fork sync (ADR 0024).
+# Owns the repo stanza: drop legacy Include=/etc/pacman.d/omarchy-personal.conf
+# (and any local hook that re-adds it) so pacman never registers the DB twice.
 
 set -euo pipefail
 
@@ -10,11 +12,15 @@ INCLUDE_CONF=/etc/pacman.d/omarchy-personal.conf
 
 [[ -r $SNIPPET ]] || exit 0
 
-# Legacy Include-based onboarding: keep SigLevel in sync with the snippet
-# (PackageRequired DatabaseNever) so non-root pacman does not trip on a signed DB.
-if [[ -f $INCLUDE_CONF ]]; then
-  sudo sed -i -E 's/^SigLevel\s*=.*/SigLevel = PackageRequired DatabaseNever/' "$INCLUDE_CONF"
+# Legacy Include-based onboarding / TEMPORAL local hooks: strip Include lines
+# and the drop-in so only the snippet stanza remains.
+if grep -q 'omarchy-personal\.conf' "$CONF" 2>/dev/null; then
+  tmp=$(mktemp)
+  sudo grep -v 'omarchy-personal\.conf' "$CONF" >"$tmp"
+  sudo install -m 0644 "$tmp" "$CONF"
+  rm -f "$tmp"
 fi
+sudo rm -f "$INCLUDE_CONF"
 
 grep -q '^\[omarchy-personal\]' "$CONF" && exit 0
 grep -q '^\[omarchy\]' "$CONF" || exit 0
