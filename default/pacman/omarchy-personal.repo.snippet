@@ -1,9 +1,13 @@
 # Fork personal repo (ADR-003). Listed before [omarchy] so pacman shadows official
 # packages at equal version. Signed with 14EDEAC8B295BB30CA6249A9E954119B629B58F6
 # (ADR 0002 of omarchy-personal-repo; retired: 76AFFCC217DB9FC4). Not the official Omarchy key.
+# SigLevel: PackageRequired keeps package trust; DatabaseNever avoids GPGME failures
+# when non-root pacman cannot open /etc/pacman.d/gnupg (signed DB + DatabaseOptional
+# treats a present .db.sig as mandatory and breaks omarchy update orphans/-Si).
 # Segundo Server: packages over GitHub's 100MB git limit cannot live in
 # gh-pages; the 'pkg-stable' release of omarchy-personal-repo serves them and
 # pacman tries Servers in order (Pages first, release as fallback).
 [omarchy-personal]
-Server = https://robert-flo.github.io/omarchy-personal-repo/stable/x86_64
+SigLevel = PackageRequired DatabaseNever
+Server = https://robert-flo.github.io/omarchy-personal-repo/stable/$arch
 Server = https://github.com/robert-flo/omarchy-personal-repo/releases/download/pkg-stable
